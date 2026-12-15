@@ -3,7 +3,7 @@
 [Changsu Shin](https://github.com/SCS-hanyang), Jinseong Park, Sungyoon Lee<br>
 Hanyang University
 
-[Project page](https://scs-hanyang.github.io/Condition_Jacobian_Memorization_Detection/) | Paper (link coming soon)
+[Project page](https://scs-hanyang.github.io/condition-jacobian-memorization-detection/) | Paper (link coming soon)
 
 Text-to-image diffusion models sometimes reproduce a training image for certain prompts. We analyse how the conditional score changes along the path from the unconditional embedding to the prompt embedding, and derive a detector from it. This repository contains the code of the detector. It measures the **condition Jacobian** at the prompt embedding at the first denoising step.
 
