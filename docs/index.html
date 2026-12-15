@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memorization Detection in Diffusion Models via Text Embedding Interpolation</title>
+<meta name="description" content="Memorized prompts show a sharp rise of the conditional score near the prompt embedding. Measuring it through the condition Jacobian detects memorization at the first denoising step.">
+<meta property="og:title" content="Memorization Detection in Diffusion Models via Text Embedding Interpolation">
+<meta property="og:description" content="Memorized prompts show a sharp rise of the conditional score near the prompt embedding. Measuring it through the condition Jacobian detects memorization at the first denoising step.">
+<meta property="og:image" content="static/fig1_score_variation.png">
+<style>
+  :root {
+    --bg: #fbfaf7; --surface: #ffffff; --text: #1d1d1f; --muted: #5f6368;
+    --line: #e4e1da; --accent: #b3261e; --accent-soft: #f7e6e4; --code: #f3f1ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141414; --surface: #1d1d1d; --text: #ececec; --muted: #a3a3a3;
+      --line: #333333; --accent: #f2867e; --accent-soft: #3a211f; --code: #242424;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.65 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+  header { padding: 72px 0 40px; text-align: center; }
+  h1 {
+    font-size: clamp(1.7rem, 4.2vw, 2.7rem); line-height: 1.2; margin: 0 auto 22px;
+    max-width: 21em; text-wrap: balance; font-weight: 600; letter-spacing: -0.01em;
+  }
+  .authors { font-size: 1.15rem; margin: 0; }
+  .affil { color: var(--muted); margin: 4px 0 26px; }
+  .links { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .btn {
+    font: 600 0.92rem/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: 11px 18px; border-radius: 999px; text-decoration: none;
+    border: 1px solid var(--text); color: var(--bg); background: var(--text);
+  }
+  .btn.ghost { color: var(--text); background: transparent; border-color: var(--line); }
+  .btn.disabled { color: var(--muted); background: transparent; border: 1px dashed var(--line); cursor: default; }
+  .btn:not(.disabled):hover { opacity: 0.85; }
+  section { padding: 34px 0; border-top: 1px solid var(--line); }
+  h2 {
+    font: 700 0.82rem/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px;
+  }
+  h3 { font-size: 1.4rem; line-height: 1.3; margin: 0 0 12px; font-weight: 600; text-wrap: balance; }
+  p { margin: 0 0 16px; max-width: 46em; }
+  figure { margin: 22px 0 6px; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 6px; background: #fff; border: 1px solid var(--line); }
+  figure.padded img { padding: 14px; }
+  figcaption { color: var(--muted); font-size: 0.92rem; margin-top: 10px; max-width: 52em; }
+  .formula {
+    background: var(--code); border-radius: 6px; padding: 16px 18px; overflow-x: auto; white-space: nowrap;
+    font: 0.95rem/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; margin: 18px 0;
+  }
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font: 0.93rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 14px 0 8px; }
+  th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  tr.group td { text-align: left; color: var(--muted); font-weight: 600; }
+  th { color: var(--muted); font-weight: 600; }
+  tr.ours td { background: var(--accent-soft); }
+  td.best { font-weight: 700; }
+
+
+  pre { background: var(--code); border-radius: 6px; padding: 16px 18px; overflow-x: auto; font: 0.85rem/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace; margin: 0; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 60px; color: var(--muted); font-size: 0.9rem; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Memorization Detection in Diffusion Models via Text Embedding Interpolation</h1>
+  <p class="authors">Changsu Shin &nbsp;·&nbsp; Jinseong Park &nbsp;·&nbsp; Sungyoon Lee</p>
+  <p class="affil">Hanyang University</p>
+  <div class="links">
+    <span class="btn disabled" title="The paper link will be added here">Paper (coming soon)</span>
+    <a class="btn" href="https://github.com/SCS-hanyang/Condition_Jacobian_Memorization_Detection">Code</a>
+    <a class="btn ghost" href="#bibtex">BibTeX</a>
+  </div>
+</header>
+
+<section>
+  <h2>Overview</h2>
+  <p>Text-to-image diffusion models sometimes reproduce a training image for certain prompts. A widely used way to detect this measures the difference between the conditional and unconditional scores. Its value varies strongly with the initial noise, so reliable detection usually needs several denoising steps and several noise samples.</p>
+  <p>We write this score difference as a line integral over text embedding space, along the straight path from the unconditional embedding to the prompt embedding. For memorized prompts, the conditional score changes at an ordinary rate over most of the path and rises sharply in a narrow interval near the prompt embedding. We measure this rise with the <strong>condition Jacobian</strong> at the prompt embedding. The resulting detector reaches state-of-the-art accuracy at the first denoising step and stays accurate at reduced latent resolutions.</p>
+</section>
+
+<section>
+  <h2>Finding 1</h2>
+  <h3>The conditional score rises sharply near the prompt embedding</h3>
+  <p>Along the interpolation c<sub>λ</sub> = (1 − λ) c<sub>∅</sub> + λ c, memorized and non-memorized prompts behave alike for small λ. Beyond a certain λ, the rate of change of the conditional score for memorized prompts leaves the non-memorized range. The large score difference of memorized prompts therefore comes from a localized increase, not from a rate that is high along the whole path.</p>
+  <figure class="padded">
+    <img src="static/fig1_score_variation.png" alt="Two line plots against lambda from 0 to 1. Left: the first-order variation of the score stays flat for non-memorized prompts and rises steeply after lambda 0.7 for memorized prompts. Right: the normalized second-order variation of the two groups separates after lambda 0.6." width="1400" height="575">
+    <figcaption>Score variation along the interpolation at the first denoising step, measured by finite differences over 100 memorized and 100 non-memorized prompts. Left: first-order variation on a log scale. Right: normalized second-order variation. Lines show the mean over prompts and shaded regions the variance.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Finding 2</h2>
+  <h3>The generated image switches to the training image across the same interval</h3>
+  <p>We generate an image at each point of the path and follow three quantities: the rate of change r<sub>λ</sub> of the score, the perceptual distance (LPIPS) between neighbouring images, and the CLIP score between image and prompt. Up to the transition, all prompt types give images that follow the prompt. At the transition r<sub>λ</sub> peaks, LPIPS spikes, and the image switches to the memorized training image.</p>
+  <p>Under global memorization the whole image is then fixed. Under local memorization only a region is fixed and the rest keeps changing. The transition sits near λ = 1 for global memorization and peaks near λ = 0.8 for local memorization, so a wider part of the path reproduces the training image in the local case.</p>
+  <figure class="padded">
+    <img src="static/fig2_transition.png" alt="Three rows for a non-memorized prompt, a globally memorized prompt and a locally memorized prompt. Each row has a plot of LPIPS, CLIP score and the rate of change against lambda, and three generated images at lambda 0.6, 0.8 and 1.0. The non-memorized row shows a similar bedroom in all three images. The memorized rows change to a different image by lambda 1.0." width="1640" height="1335" loading="lazy">
+    <figcaption>Left: r<sub>λ</sub>, LPIPS between neighbouring images and prompt-image CLIP score along λ for a non-memorized prompt (a), a globally memorized prompt (c) and a locally memorized prompt (e). Right: images generated at λ = 0.6, 0.8 and 1.0 for the same prompts.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Method</h2>
+  <h3>Detection with the condition Jacobian</h3>
+  <p>By the chain rule, the derivative of the score along the path is the condition Jacobian J<sub>c</sub> = ∂s<sub>θ</sub> / ∂c applied to the direction c − c<sub>∅</sub>. We use the Frobenius norm of J<sub>c</sub> at the prompt embedding and the first denoising step as the detection feature. A second feature from the input-noise Jacobian J<sub>x</sub> complements it.</p>
+  <div class="formula">n<sub>c</sub> = ‖ J<sub>c</sub>(x<sub>T</sub>, T, c) ‖<sub>F</sub> &nbsp;&nbsp;&nbsp;&nbsp; n<sub>x</sub> = ‖ J<sub>x</sub>(x<sub>T</sub>, T, c) + I ‖<sub>F</sub></div>
+  <p>Both squared norms are estimated with Hutchinson probes from one shared backward pass, so the full Jacobians are never formed. The joint detector classifies the pair (n<sub>x</sub>, n<sub>c</sub>) with a linear rule.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Method</th><th>SD v1.4 AUC ↑</th><th>SD v1.4 TPR@1%FPR ↑</th><th>SD v2.0 AUC ↑</th><th>SD v2.0 TPR@1%FPR ↑</th></tr></thead>
+    <tbody>
+      <tr class="group"><td colspan="5">n = 1</td></tr>
+      <tr><td>Ren et al. (2024)</td><td>0.899 ± 0.018</td><td>0.263 ± 0.056</td><td>0.869 ± 0.011</td><td>0.000 ± 0.001</td></tr>
+      <tr><td>Wen et al. (2024)</td><td>0.947 ± 0.032</td><td>0.746 ± 0.133</td><td>0.941 ± 0.034</td><td>0.576 ± 0.270</td></tr>
+      <tr><td>Hintersdorf et al. (2024)</td><td>0.782 ± 0.013</td><td>0.363 ± 0.025</td><td>0.915 ± 0.011</td><td>0.488 ± 0.069</td></tr>
+      <tr><td>Jeon et al. (2025)</td><td>0.966 ± 0.032</td><td>0.824 ± 0.111</td><td>0.923 ± 0.078</td><td>0.552 ± 0.273</td></tr>
+      <tr><td>Asthana &amp; Belagiannis (2026)</td><td>0.947 ± 0.032</td><td>0.748 ± 0.134</td><td>0.946 ± 0.033</td><td>0.600 ± 0.271</td></tr>
+      <tr class="ours"><td>Ours (J<sub>c</sub> only)</td><td>0.994 ± 0.003</td><td>0.959 ± 0.028</td><td>0.989 ± 0.006</td><td>0.874 ± 0.137</td></tr>
+      <tr class="ours"><td>Ours (joint)</td><td class="best">0.998 ± 0.001</td><td class="best">0.980 ± 0.012</td><td class="best">0.997 ± 0.003</td><td class="best">0.971 ± 0.028</td></tr>
+      <tr class="group"><td colspan="5">n = 4</td></tr>
+      <tr><td>Ren et al. (2024)</td><td>0.903 ± 0.007</td><td>0.248 ± 0.030</td><td>0.870 ± 0.006</td><td>0.000 ± 0.000</td></tr>
+      <tr><td>Wen et al. (2024)</td><td>0.986 ± 0.006</td><td>0.889 ± 0.055</td><td>0.976 ± 0.008</td><td>0.828 ± 0.070</td></tr>
+      <tr><td>Hintersdorf et al. (2024)</td><td>0.934 ± 0.004</td><td>0.523 ± 0.012</td><td>0.985 ± 0.001</td><td>0.873 ± 0.007</td></tr>
+      <tr><td>Jeon et al. (2025)</td><td>0.994 ± 0.005</td><td>0.965 ± 0.019</td><td>0.975 ± 0.013</td><td>0.812 ± 0.044</td></tr>
+      <tr><td>Asthana &amp; Belagiannis (2026)</td><td>0.985 ± 0.008</td><td>0.896 ± 0.039</td><td>0.977 ± 0.006</td><td>0.848 ± 0.055</td></tr>
+      <tr class="ours"><td>Ours (J<sub>c</sub> only)</td><td>0.999 ± 0.001</td><td>0.992 ± 0.005</td><td>0.996 ± 0.002</td><td>0.976 ± 0.008</td></tr>
+      <tr class="ours"><td>Ours (joint)</td><td class="best">1.000 ± 0.000</td><td class="best">0.995 ± 0.002</td><td class="best">1.000 ± 0.000</td><td class="best">0.995 ± 0.004</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p style="color:var(--muted);font-size:0.92rem">Detection with 100 initial noises. For n = 1 each noise gives one score. For n = 4 the scores of four noises are averaged. Values are mean ± standard deviation. TPR is the true positive rate at 1% false positive rate.</p>
+  <p>The detector also stays accurate when the latent resolution is reduced. On SD v2.0, reducing the latent side from 96 to 16 lowers detection time from 1.346 s to 0.268 s per prompt and peak memory from 3.393 GiB to 1.734 GiB per batch of four, with a true positive rate of 0.969 at 1% false positive rate.</p>
+</section>
+
+<section id="bibtex">
+  <h2>BibTeX</h2>
+<pre>@article{shin2026memorization,
+  title   = {Memorization Detection in Diffusion Models via Text Embedding Interpolation},
+  author  = {Shin, Changsu and Park, Jinseong and Lee, Sungyoon},
+  year    = {2026},
+  note    = {Preprint}
+}</pre>
+</section>
+
+<footer>
+  Code: <a href="https://github.com/SCS-hanyang/Condition_Jacobian_Memorization_Detection">github.com/SCS-hanyang/Condition_Jacobian_Memorization_Detection</a>.
+  The two memorized examples reproduce images from the model's training data and are shown as in the paper.
+</footer>
+</div>
+</body>
+</html>
