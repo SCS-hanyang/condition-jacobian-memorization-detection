@@ -4,7 +4,7 @@
 Hanyang University<br>
 ICLR 2027
 
-[Project page](https://scs-hanyang.github.io/condition-jacobian-memorization-detection/) | Paper (link coming soon)
+[Project page](https://scs-hanyang.github.io/condition-jacobian-memorization-detection/) | [Paper](https://openreview.net/forum?id=kz4LsXfdX1)
 
 Text-to-image diffusion models sometimes reproduce a training image for certain prompts. We analyse how the conditional score changes along the path from the unconditional embedding to the prompt embedding, and derive a detector from it. This repository contains the code of the detector. It measures the **condition Jacobian** at the prompt embedding at the first denoising step.
 
@@ -101,7 +101,8 @@ The memorized prompt lists in this repository are captions that make the listed 
   title   = {Memorization Detection in Diffusion Models via Text Embedding Interpolation},
   author  = {Shin, Changsu and Park, Jinseong and Lee, Sungyoon},
   booktitle = {International Conference on Learning Representations (ICLR)},
-  year    = {2027}
+  year    = {2027},
+  url     = {https://openreview.net/forum?id=kz4LsXfdX1}
 }
 ```
 
