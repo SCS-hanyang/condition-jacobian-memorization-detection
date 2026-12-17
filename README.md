@@ -1,7 +1,8 @@
 # Memorization Detection in Diffusion Models via Text Embedding Interpolation
 
 [Changsu Shin](https://github.com/SCS-hanyang), Jinseong Park, Sungyoon Lee<br>
-Hanyang University
+Hanyang University<br>
+ICLR 2027
 
 [Project page](https://scs-hanyang.github.io/condition-jacobian-memorization-detection/) | Paper (link coming soon)
 
@@ -95,14 +96,12 @@ The memorized prompt lists in this repository are captions that make the listed 
 
 ## Citation
 
-The paper is under review. This entry is a placeholder and will be updated.
-
 ```bibtex
-@article{shin2026memorization,
+@inproceedings{shin2027memorization,
   title   = {Memorization Detection in Diffusion Models via Text Embedding Interpolation},
   author  = {Shin, Changsu and Park, Jinseong and Lee, Sungyoon},
-  year    = {2026},
-  note    = {Preprint}
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year    = {2027}
 }
 ```
 
