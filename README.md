@@ -1,7 +1,7 @@
 # Memorization Detection in Diffusion Models via Text Embedding Interpolation
 
 [Changsu Shin](https://github.com/SCS-hanyang), Jinseong Park, Sungyoon Lee<br>
-Hanyang University<br>
+Department of Artificial Intelligence, Hanyang University<br>
 ICLR 2027
 
 [Project page](https://scs-hanyang.github.io/condition-jacobian-memorization-detection/) | [Paper](https://openreview.net/forum?id=kz4LsXfdX1)
